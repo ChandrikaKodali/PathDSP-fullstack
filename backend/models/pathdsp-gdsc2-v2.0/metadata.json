@@ -1,4 +1,4 @@
-﻿{
+{
     "model_name":  "PathDSP-FNN",
     "version":  "pathdsp-gdsc2-v2.0",
     "architecture":  "FNN(1040 -\u003e 512 -\u003e 256 -\u003e 128 -\u003e 1)",
