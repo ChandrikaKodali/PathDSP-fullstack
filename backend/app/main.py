@@ -1,11 +1,13 @@
 
-"""FastAPI entrypoint for PathDSP – Explainable Drug Sensitivity Prediction System."""
+"""PathDSP - Explainable Drug Sensitivity Prediction System."""
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+import csv
 import json
 import logging
+import re
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,7 +26,7 @@ from app.api import (
 )
 from app.core.config import get_settings
 from app.database.session import SessionLocal, init_db
-from app.models.db_models import ModelVersion
+from app.models.db_models import ModelVersion, Drug, CellLine
 from app.schemas.common import HealthResponse
 
 
@@ -35,6 +37,166 @@ logging.basicConfig(
 
 logger = logging.getLogger("pathdsp")
 settings = get_settings()
+
+
+def normalize_name(name):
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
+
+
+def load_profile_names(path):
+    """Load cell-line names available in an omics profile file."""
+    if not path.is_file():
+        return set()
+
+    try:
+        with path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if isinstance(data, dict):
+            if isinstance(data.get("profiles"), dict):
+                data = data["profiles"]
+            return {normalize_name(key) for key in data.keys()}
+
+    except Exception:
+        logger.exception("Could not read profile file: %s", path)
+
+    return set()
+
+
+def seed_reference_catalog():
+    """Populate drug and cell-line tables from the GDSC response CSV."""
+
+    csv_file = settings.processed_data_path / "drug_response_gdsc.csv"
+    cache_file = settings.raw_data_path / "pubchem_gdsc2_cache.json"
+
+    expression_file = settings.processed_data_path / "expression_profiles.json"
+    mutation_file = settings.processed_data_path / "mutation_profiles.json"
+    cnv_file = settings.processed_data_path / "cnv_profiles.json"
+
+    if not csv_file.is_file():
+        logger.warning("GDSC response CSV not found: %s", csv_file)
+        return
+
+    cache = {}
+
+    if cache_file.is_file():
+        with cache_file.open("r", encoding="utf-8") as file:
+            raw_cache = json.load(file)
+
+        if isinstance(raw_cache, dict):
+            cache = {
+                normalize_name(name): details
+                for name, details in raw_cache.items()
+            }
+
+    expression_names = load_profile_names(expression_file)
+    mutation_names = load_profile_names(mutation_file)
+    cnv_names = load_profile_names(cnv_file)
+
+    drug_names = set()
+    cell_line_names = set()
+
+    with csv_file.open("r", encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+
+        required_columns = {"drug_name", "cell_line_name"}
+        if not required_columns.issubset(set(reader.fieldnames or [])):
+            raise ValueError(
+                "GDSC CSV must contain drug_name and cell_line_name columns."
+            )
+
+        for row in reader:
+            drug_name = (row.get("drug_name") or "").strip()
+            cell_name = (row.get("cell_line_name") or "").strip()
+
+            if drug_name:
+                drug_names.add(drug_name)
+
+            if cell_name:
+                cell_line_names.add(cell_name)
+
+    db = SessionLocal()
+
+    added_drugs = 0
+    added_cells = 0
+
+    try:
+        for name in sorted(drug_names):
+            identifier = "GDSC-" + normalize_name(name)
+
+            drug = (
+                db.query(Drug)
+                .filter(Drug.drug_name.ilike(name))
+                .first()
+            )
+
+            if drug is None:
+                drug = Drug(
+                    drug_name=name,
+                    drug_identifier=identifier,
+                )
+                db.add(drug)
+                added_drugs += 1
+
+            details = cache.get(normalize_name(name), {})
+
+            drug.drug_name = name
+            drug.drug_identifier = identifier
+            drug.pubchem_cid = details.get("pubchem_cid")
+            drug.smiles = details.get("smiles")
+            drug.canonical_smiles = details.get("canonical_smiles")
+            drug.molecular_formula = details.get("molecular_formula")
+
+            weight = details.get("molecular_weight")
+            drug.molecular_weight = float(weight) if weight is not None else None
+
+            drug.dataset_source = "GDSC"
+            drug.has_chem_features = bool(
+                details.get("canonical_smiles") or details.get("smiles")
+            )
+            drug.has_dgnet_features = False
+
+        for name in sorted(cell_line_names):
+            identifier = "GDSC-" + normalize_name(name)
+
+            cell = (
+                db.query(CellLine)
+                .filter(CellLine.cell_line_name.ilike(name))
+                .first()
+            )
+
+            if cell is None:
+                cell = CellLine(
+                    cell_line_name=name,
+                    cell_line_identifier=identifier,
+                )
+                db.add(cell)
+                added_cells += 1
+
+            normalized = normalize_name(name)
+
+            cell.cell_line_name = name
+            cell.cell_line_identifier = identifier
+            cell.dataset_source = "GDSC"
+            cell.has_expression = normalized in expression_names
+            cell.has_mutation = normalized in mutation_names
+            cell.has_cnv = normalized in cnv_names
+
+        db.commit()
+
+        logger.info(
+            "Reference catalog seeded successfully: %s new drugs, %s new cell lines.",
+            added_drugs,
+            added_cells,
+        )
+
+    except Exception:
+        db.rollback()
+        logger.exception("Reference catalog seeding failed.")
+        raise
+
+    finally:
+        db.close()
 
 
 def register_active_model():
@@ -76,12 +238,10 @@ def register_active_model():
             model = ModelVersion(version=version)
             db.add(model)
 
-        # Deactivate other model versions.
         db.query(ModelVersion).update(
             {ModelVersion.is_active: False}
         )
 
-        # Register the model using the actual metadata.
         model.model_name = metadata["model_name"]
         model.version = version
         model.architecture = metadata["architecture"]
@@ -117,11 +277,12 @@ def register_active_model():
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize database and register the trained model."""
+    """Initialize database, seed catalog and register model."""
 
     init_db()
     logger.info("PathDSP database initialized.")
 
+    seed_reference_catalog()
     register_active_model()
 
     yield
@@ -143,8 +304,6 @@ app = FastAPI(
 )
 
 
-# CORS CONFIGURATION
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(
@@ -163,8 +322,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-# HEALTH CHECK
 
 @app.get("/health", response_model=HealthResponse, tags=["System"])
 @app.get("/api/health", response_model=HealthResponse, tags=["System"])
@@ -210,8 +367,6 @@ def health_check():
         timestamp=datetime.now(timezone.utc),
     )
 
-
-# API ROUTERS
 
 app.include_router(auth.router)
 app.include_router(drugs.router)
