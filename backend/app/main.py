@@ -3,6 +3,7 @@
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 import csv
 import json
 import logging
@@ -25,7 +26,7 @@ from app.api import (
 )
 from app.core.config import get_settings
 from app.database.session import SessionLocal, init_db
-from app.models.db_models import ModelVersion, Drug, CellLine
+from app.models.db_models import ModelVersion, Drug, CellLine, Pathway
 from app.schemas.common import HealthResponse
 
 
@@ -63,6 +64,129 @@ def load_profile_names(path):
         logger.exception("Could not read profile file: %s", path)
 
     return set()
+
+
+def seed_pathways():
+    """Insert or update the cancer pathway catalog."""
+
+    pathway_file = (
+        Path(__file__).resolve().parents[2]
+        / "data"
+        / "pathways"
+        / "cancer_pathways_196.json"
+    )
+
+    if not pathway_file.is_file():
+        logger.warning(
+            "Cancer pathway JSON file not found: %s",
+            pathway_file,
+        )
+        return
+
+    try:
+        with pathway_file.open("r", encoding="utf-8-sig") as file:
+            records = json.load(file)
+
+        if not isinstance(records, list):
+            logger.error("Cancer pathway JSON must contain a list.")
+            return
+
+        db = SessionLocal()
+        inserted = 0
+        updated = 0
+        skipped = 0
+
+        try:
+            for item in records:
+                if not isinstance(item, dict):
+                    skipped += 1
+                    continue
+
+                identifier = str(
+                    item.get("pathway_identifier") or ""
+                ).strip()
+
+                name = str(
+                    item.get("pathway_name") or ""
+                ).strip()
+
+                if not identifier or not name:
+                    skipped += 1
+                    continue
+
+                category = str(
+                    item.get("pathway_category") or "Uncategorized"
+                ).strip()
+
+                source = str(
+                    item.get("source_database") or "Unknown"
+                ).strip()
+
+                raw_genes = item.get("genes", [])
+
+                if not isinstance(raw_genes, list):
+                    raw_genes = []
+
+                genes = list(dict.fromkeys(
+                    str(gene).strip().upper()
+                    for gene in raw_genes
+                    if gene and str(gene).strip()
+                ))
+
+                pathway = (
+                    db.query(Pathway)
+                    .filter(
+                        Pathway.pathway_identifier == identifier
+                    )
+                    .first()
+                )
+
+                if pathway is None:
+                    pathway = Pathway(
+                        pathway_identifier=identifier,
+                        pathway_name=name,
+                        pathway_category=category,
+                        source_database=source,
+                        gene_count=len(genes),
+                        genes_json=json.dumps(genes),
+                        description=None,
+                    )
+                    db.add(pathway)
+                    inserted += 1
+
+                else:
+                    pathway.pathway_name = name
+                    pathway.pathway_category = category
+                    pathway.source_database = source
+                    pathway.gene_count = len(genes)
+                    pathway.genes_json = json.dumps(genes)
+                    updated += 1
+
+            db.commit()
+
+            total = db.query(Pathway).count()
+
+            logger.info(
+                "Cancer pathway catalog seeded: "
+                "%s inserted, %s updated, %s skipped, "
+                "%s total pathways in database.",
+                inserted,
+                updated,
+                skipped,
+                total,
+            )
+
+        except Exception:
+            db.rollback()
+            logger.exception("Cancer pathway database seeding failed.")
+            raise
+
+        finally:
+            db.close()
+
+    except Exception:
+        logger.exception("Could not load cancer pathway catalog.")
+        raise
 
 
 def seed_reference_catalog():
@@ -371,6 +495,7 @@ async def lifespan(_app: FastAPI):
     logger.info("PathDSP database initialized.")
 
     seed_reference_catalog()
+    seed_pathways()
     register_active_model()
 
     yield
