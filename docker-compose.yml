@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pathdsp
+      POSTGRES_USER: pathdsp
+      POSTGRES_PASSWORD: pathdsp_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://pathdsp:pathdsp_dev_password@postgres:5432/pathdsp
+      SECRET_KEY: change-me-in-production-env
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+      DATA_DIR: /data
+      REPORTS_DIR: /reports
+    volumes:
+      - ./data:/data
+      - ./reports:/reports
+    depends_on:
+      - postgres
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

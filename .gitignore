@@ -1,0 +1,41 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Local database
+data/pathdsp.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Keep required runtime datasets
+# Do not ignore data/raw or data/processed
+
+# Reports and temporary outputs
+reports/*.pdf
+reports/*.csv
+reports/*.png
+*.log
+
+# Backup files
+*.backup
+
+data/models/

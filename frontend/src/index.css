@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #f4f8fc;
+    color: #0f172a;
+    font-family: "Inter", system-ui, sans-serif;
+  }
+}
+
+.sci-card {
+  @apply rounded-xl border border-slate-200/80 bg-white shadow-sm;
+}
+
+.sci-input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-tealsci-600 focus:outline-none focus:ring-2 focus:ring-tealsci-600/20;
+}
+
+.sci-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy-800 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.sci-btn-teal {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-tealsci-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-tealsci-700 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.sci-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50;
+}

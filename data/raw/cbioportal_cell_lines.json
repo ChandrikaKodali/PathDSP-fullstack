@@ -1,0 +1,219 @@
+[
+  {
+    "cell_line_name": "A549",
+    "cell_line_identifier": "A549_LUNG",
+    "cancer_type": "Lung",
+    "tissue_type": "Lung",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "NCIH460",
+    "cell_line_identifier": "NCIH460_LUNG",
+    "cancer_type": "Lung",
+    "tissue_type": "Lung",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "NCIH1975",
+    "cell_line_identifier": "NCIH1975_LUNG",
+    "cancer_type": "Lung",
+    "tissue_type": "Lung",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "NCIH1299",
+    "cell_line_identifier": "NCIH1299_LUNG",
+    "cancer_type": "Lung",
+    "tissue_type": "Lung",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "CALU1",
+    "cell_line_identifier": "CALU1_LUNG",
+    "cancer_type": "Lung",
+    "tissue_type": "Lung",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "MCF7",
+    "cell_line_identifier": "MCF7_BREAST",
+    "cancer_type": "Breast",
+    "tissue_type": "Breast",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "MDAMB231",
+    "cell_line_identifier": "MDAMB231_BREAST",
+    "cancer_type": "Breast",
+    "tissue_type": "Breast",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "BT474",
+    "cell_line_identifier": "BT474_BREAST",
+    "cancer_type": "Breast",
+    "tissue_type": "Breast",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "T47D",
+    "cell_line_identifier": "T47D_BREAST",
+    "cancer_type": "Breast",
+    "tissue_type": "Breast",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "HCT116",
+    "cell_line_identifier": "HCT116_LARGE_INTESTINE",
+    "cancer_type": "Large Intestine",
+    "tissue_type": "Large Intestine",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "HT29",
+    "cell_line_identifier": "HT29_LARGE_INTESTINE",
+    "cancer_type": "Large Intestine",
+    "tissue_type": "Large Intestine",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "LOVO",
+    "cell_line_identifier": "LOVO_LARGE_INTESTINE",
+    "cancer_type": "Large Intestine",
+    "tissue_type": "Large Intestine",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "RKO",
+    "cell_line_identifier": "RKO_LARGE_INTESTINE",
+    "cancer_type": "Large Intestine",
+    "tissue_type": "Large Intestine",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "A375",
+    "cell_line_identifier": "A375_SKIN",
+    "cancer_type": "Skin",
+    "tissue_type": "Skin",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "SKMEL28",
+    "cell_line_identifier": "SKMEL28_SKIN",
+    "cancer_type": "Skin",
+    "tissue_type": "Skin",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "PC3",
+    "cell_line_identifier": "PC3_PROSTATE",
+    "cancer_type": "Prostate",
+    "tissue_type": "Prostate",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "DU145",
+    "cell_line_identifier": "DU145_PROSTATE",
+    "cancer_type": "Prostate",
+    "tissue_type": "Prostate",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "MIAPACA2",
+    "cell_line_identifier": "MIAPACA2_PANCREAS",
+    "cancer_type": "Pancreas",
+    "tissue_type": "Pancreas",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "HUH7",
+    "cell_line_identifier": "HUH7_LIVER",
+    "cancer_type": "Liver",
+    "tissue_type": "Liver",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "U87MG",
+    "cell_line_identifier": "U87MG_CENTRAL_NERVOUS_SYSTEM",
+    "cancer_type": "Central Nervous System",
+    "tissue_type": "Central Nervous System",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "LN229",
+    "cell_line_identifier": "LN229_CENTRAL_NERVOUS_SYSTEM",
+    "cancer_type": "Central Nervous System",
+    "tissue_type": "Central Nervous System",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "SKOV3",
+    "cell_line_identifier": "SKOV3_OVARY",
+    "cancer_type": "Ovary",
+    "tissue_type": "Ovary",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "K562",
+    "cell_line_identifier": "K562_HAEMATOPOIETIC_AND_LYMPHOID_TISSUE",
+    "cancer_type": "Haematopoietic And Lymphoid Tissue",
+    "tissue_type": "Haematopoietic And Lymphoid Tissue",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "HL60",
+    "cell_line_identifier": "HL60_HAEMATOPOIETIC_AND_LYMPHOID_TISSUE",
+    "cancer_type": "Haematopoietic And Lymphoid Tissue",
+    "tissue_type": "Haematopoietic And Lymphoid Tissue",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "JURKAT",
+    "cell_line_identifier": "JURKAT_HAEMATOPOIETIC_AND_LYMPHOID_TISSUE",
+    "cancer_type": "Haematopoietic And Lymphoid Tissue",
+    "tissue_type": "Haematopoietic And Lymphoid Tissue",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "AGS",
+    "cell_line_identifier": "AGS_STOMACH",
+    "cancer_type": "Stomach",
+    "tissue_type": "Stomach",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "MKN45",
+    "cell_line_identifier": "MKN45_STOMACH",
+    "cancer_type": "Stomach",
+    "tissue_type": "Stomach",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "ACHN",
+    "cell_line_identifier": "ACHN_KIDNEY",
+    "cancer_type": "Kidney",
+    "tissue_type": "Kidney",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "UMUC3",
+    "cell_line_identifier": "UMUC3_URINARY_TRACT",
+    "cancer_type": "Urinary Tract",
+    "tissue_type": "Urinary Tract",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "T24",
+    "cell_line_identifier": "T24_URINARY_TRACT",
+    "cancer_type": "Urinary Tract",
+    "tissue_type": "Urinary Tract",
+    "dataset_source": "GDSC"
+  },
+  {
+    "cell_line_name": "MG63",
+    "cell_line_identifier": "MG63_BONE",
+    "cancer_type": "Bone",
+    "tissue_type": "Bone",
+    "dataset_source": "GDSC"
+  }
+]
