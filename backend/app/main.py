@@ -3,7 +3,6 @@
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 import csv
 import json
 import logging
@@ -40,11 +39,13 @@ settings = get_settings()
 
 
 def normalize_name(name):
+    """Normalize names for matching."""
     return re.sub(r"[^a-z0-9]", "", str(name).lower())
 
 
 def load_profile_names(path):
     """Load cell-line names available in an omics profile file."""
+
     if not path.is_file():
         return set()
 
@@ -55,6 +56,7 @@ def load_profile_names(path):
         if isinstance(data, dict):
             if isinstance(data.get("profiles"), dict):
                 data = data["profiles"]
+
             return {normalize_name(key) for key in data.keys()}
 
     except Exception:
@@ -64,10 +66,11 @@ def load_profile_names(path):
 
 
 def seed_reference_catalog():
-    """Populate drug and cell-line tables from the GDSC response CSV."""
+    """Populate drug and cell-line tables, including available target genes."""
 
     csv_file = settings.processed_data_path / "drug_response_gdsc.csv"
     cache_file = settings.raw_data_path / "pubchem_gdsc2_cache.json"
+    target_file = settings.raw_data_path / "pubchem_drugs.json"
 
     expression_file = settings.processed_data_path / "expression_profiles.json"
     mutation_file = settings.processed_data_path / "mutation_profiles.json"
@@ -77,6 +80,7 @@ def seed_reference_catalog():
         logger.warning("GDSC response CSV not found: %s", csv_file)
         return
 
+    # Load chemical-property cache.
     cache = {}
 
     if cache_file.is_file():
@@ -89,6 +93,47 @@ def seed_reference_catalog():
                 for name, details in raw_cache.items()
             }
 
+    # Load curated drug-target annotations.
+    target_map = {}
+
+    if target_file.is_file():
+        with target_file.open("r", encoding="utf-8") as file:
+            target_records = json.load(file)
+
+        if isinstance(target_records, list):
+            for item in target_records:
+                if not isinstance(item, dict):
+                    continue
+
+                drug_name = item.get("drug_name")
+                raw_targets = item.get("targets", [])
+
+                if isinstance(raw_targets, str):
+                    raw_targets = re.split(r"[;,|]", raw_targets)
+
+                if not drug_name or not isinstance(raw_targets, list):
+                    continue
+
+                targets = sorted({
+                    str(target).strip().upper()
+                    for target in raw_targets
+                    if target and str(target).strip()
+                })
+
+                if targets:
+                    target_map[normalize_name(drug_name)] = targets
+
+        logger.info(
+            "Loaded curated target annotations for %s drugs.",
+            len(target_map),
+        )
+    else:
+        logger.warning(
+            "Drug target annotation file not found: %s",
+            target_file,
+        )
+
+    # Load available cell-line omics profiles.
     expression_names = load_profile_names(expression_file)
     mutation_names = load_profile_names(mutation_file)
     cnv_names = load_profile_names(cnv_file)
@@ -96,10 +141,12 @@ def seed_reference_catalog():
     drug_names = set()
     cell_line_names = set()
 
+    # Read GDSC drug and cell-line names.
     with csv_file.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
 
         required_columns = {"drug_name", "cell_line_name"}
+
         if not required_columns.issubset(set(reader.fieldnames or [])):
             raise ValueError(
                 "GDSC CSV must contain drug_name and cell_line_name columns."
@@ -119,8 +166,10 @@ def seed_reference_catalog():
 
     added_drugs = 0
     added_cells = 0
+    mapped_target_drugs = 0
 
     try:
+        # Seed drug catalogue.
         for name in sorted(drug_names):
             identifier = "GDSC-" + normalize_name(name)
 
@@ -148,14 +197,46 @@ def seed_reference_catalog():
             drug.molecular_formula = details.get("molecular_formula")
 
             weight = details.get("molecular_weight")
-            drug.molecular_weight = float(weight) if weight is not None else None
+            drug.molecular_weight = (
+                float(weight) if weight is not None else None
+            )
 
             drug.dataset_source = "GDSC"
+
             drug.has_chem_features = bool(
                 details.get("canonical_smiles") or details.get("smiles")
             )
-            drug.has_dgnet_features = False
 
+            # Add target genes when a matching curated annotation exists.
+            targets = target_map.get(normalize_name(name))
+
+            if targets:
+                drug.targets_json = json.dumps(targets)
+                mapped_target_drugs += 1
+
+            # Preserve existing target data if no new annotation is found.
+            existing_targets = []
+
+            if drug.targets_json:
+                try:
+                    parsed_targets = json.loads(drug.targets_json)
+
+                    if isinstance(parsed_targets, list):
+                        existing_targets = [
+                            str(target).strip()
+                            for target in parsed_targets
+                            if target and str(target).strip()
+                        ]
+
+                except (json.JSONDecodeError, TypeError):
+                    logger.warning(
+                        "Invalid target data for drug: %s",
+                        name,
+                    )
+
+            drug.has_dgnet_features = bool(existing_targets)
+
+        # Seed cell-line catalogue.
         for name in sorted(cell_line_names):
             identifier = "GDSC-" + normalize_name(name)
 
@@ -185,9 +266,12 @@ def seed_reference_catalog():
         db.commit()
 
         logger.info(
-            "Reference catalog seeded successfully: %s new drugs, %s new cell lines.",
+            "Reference catalog seeded: %s new drugs, "
+            "%s new cell lines, %s drugs matched with curated "
+            "target annotations.",
             added_drugs,
             added_cells,
+            mapped_target_drugs,
         )
 
     except Exception:
@@ -216,7 +300,11 @@ def register_active_model():
         model_dir / "shap_background.npy",
     ]
 
-    missing_files = [str(p) for p in required_files if not p.is_file()]
+    missing_files = [
+        str(path)
+        for path in required_files
+        if not path.is_file()
+    ]
 
     if missing_files:
         logger.error("Model files missing: %s", missing_files)
@@ -293,11 +381,6 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description=(
-        "Explainable Cancer Drug Sensitivity Prediction Platform implementing "
-        "the PathDSP pathway-enrichment deep learning methodology "
-        "(Tang & Gottlieb, Scientific Reports, 2021)."
-    ),
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
